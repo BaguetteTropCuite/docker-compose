@@ -1,43 +1,92 @@
-version: '3.8'
-
-# DockerCompose pour la création et la configuration du Media Serveur
-# Liste des services :
-# PLEX
-# Radarr
-# Sonarr
-# Lidarr
-# Bazarr
-# Prowlarr
-# Qbitorrent
-
+# CONFIGURATIONS :
+# 1 : Configurer le partage NFS sur l'hote DOCKER => /mnt/server
+# 2 : User UID 1001 GID 100 configuré avec anonuid/anongid/squash 
 
 services:
+  # ---------------------------------------------------------------------------
+  # PLEX - Serveur Média
+  # ---------------------------------------------------------------------------
   plex:
     image: lscr.io/linuxserver/plex:latest
     container_name: plex
     network_mode: host
     environment:
-      - PUID=1000
-      - PGID=1000
+      - PUID=1001
+      - PGID=100
       - TZ=Europe/Paris
       - VERSION=docker
-      - PLEX_CLAIM= #optional
     volumes:
-      - /path/to/plex/library:/config     
-      - /path/to/tvseries:/tv
-      - /path/to/movies:/movies
-    entrypoint: /entrypoint.sh    # Script d'entrée pour monter le partage
+      # DB PLEX
+      - /opt/docker/config/plex:/config
+      # MEDIA
+      - /mnt/server/data/media:/data/media
     restart: unless-stopped
 
-# chmod +x entrypoint.sh
+  # ---------------------------------------------------------------------------
+  # RADARR - Gestion des Films
+  # ---------------------------------------------------------------------------
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1001
+      - PGID=100
+      - TZ=Europe/Paris
+    ports:
+      - 7878:7878
+    volumes:
+      - /opt/docker/config/radarr:/config
+      # Racine /data pour permettre les hardlinks avec qBittorrent
+      - /mnt/server/data:/data
+    restart: unless-stopped
 
-#======= ENTRY POINT =========================================================================================================
-#!/bin/bash
+  # ---------------------------------------------------------------------------
+  # SONARR - Gestion des Séries
+  # ---------------------------------------------------------------------------
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1001
+      - PGID=100
+      - TZ=Europe/Paris
+    ports:
+      - 8989:8989
+    volumes:
+      - /opt/docker/config/sonarr:/config
+      # Racine /data pour permettre les hardlinks avec qBittorrent
+      - /mnt/server/data:/data
+    restart: unless-stopped
 
-## Monter le partage réseau
-#mkdir -p /media/data
-#mount -t cifs -o "username=user,password=pass,iocharset=utf8" //10.0.50.40/data /media/data
+  # ---------------------------------------------------------------------------
+  # PROWLARR - Gestionnaire d'Indexeurs / Trackers
+  # ---------------------------------------------------------------------------
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1001
+      - PGID=100
+      - TZ=Europe/Paris
+    ports:
+      - 9696:9696
+    volumes:
+      - /opt/docker/config/prowlarr:/config
+    restart: unless-stopped
 
-## Démarrer Plex
-#exec /init
-#=============================================================================================================================
+  # ---------------------------------------------------------------------------
+  # BAZARR - Gestionnaire de Sous-titres
+  # ---------------------------------------------------------------------------
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=1001
+      - PGID=100
+      - TZ=Europe/Paris
+    ports:
+      - 6767:6767
+    volumes:
+      - /opt/docker/config/bazarr:/config
+      - /mnt/server/data/media:/data/media
+    restart: unless-stopped
