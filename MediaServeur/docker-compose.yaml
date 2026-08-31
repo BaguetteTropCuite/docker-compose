@@ -114,3 +114,21 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
+
+  # ---------------------------------------------------------------------------
+  # JELLYSEERR - Interface dans jellyfin pour envoyer les films à télécharger à radarr/sonarr
+  # ---------------------------------------------------------------------------
+  jellyseerr: 
+    image: fallenbagel/jellyseerr:latest 
+    container_name: jellyseerr 
+    hostname: jellyseerr 
+
+    # user: 1001:100 => Pas besoin car pas de montage NFS
+    environment: 
+      - TZ=Europe/Paris 
+    ports: 
+      - 5055:5055 
+    volumes: 
+      - /opt/docker/config/jellyseerr:/app/config
+    restart: unless-stopped
