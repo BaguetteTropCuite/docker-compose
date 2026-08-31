@@ -90,3 +90,27 @@ services:
       - /opt/docker/config/bazarr:/config
       - /mnt/server/data/media:/data/media
     restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # JELLYFIN - Plex Ordinateur
+  # ---------------------------------------------------------------------------
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    user: "1001:100"
+    environment:
+      - TZ=Europe/Paris
+      - JELLYFIN_PublishedServerUrl=http://stream.pepito.ovh
+    ports:
+      - 8096:8096/tcp
+      - 7359:7359/udp
+    volumes:
+      - /opt/docker/config/jellyfin:/config
+      - /opt/docker/cache/jellyfin:/cache
+      - /mnt/server/data/media:/data/media:ro
+    # Optionnel : décommenter pour activer l'accélération matérielle (QuickSync/VAAPI)
+    # devices:
+    #   - /dev/dri:/dev/dri
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
