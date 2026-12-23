@@ -1,0 +1,55 @@
+# Infos Utiles
+# Lancer : docker compose up -d      Logs : docker compose logs -f
+# Test    : curl -H "Host: whoami.localhost" http://IP_DE_LA_VM
+# Dashboard : http://VM:8080
+
+services:
+
+  # Intermédiaire entre Traefik et l'API Docker pour lire les labels sur les conteneurs. (Limite l'accès au socket docker pour Traefik exposé)
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest   # évitez les "latests" pour les environnement de production ou sensible.
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1                               # autorise à lister/lire les conteneurs (moindre privilège)
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket                                    # Network de communication entre Socket et Traefik
+
+  traefik:
+    image: traefik:v3.8
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    ports:                                        # Syntaxe "Host:CT" (je me rapelle jamais du sens ...)
+      - "80:80"
+      # - "443:443"                               # HTTPS (à activer avec traefik.yml)
+      - "8080:8080"                               # Port pour le dashboard
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro # configuration statique (ro = lecture seule)
+      - ./dynamic:/etc/traefik/dynamic:ro         # configuration dynamique
+      # - ./acme:/acme                            # Certificats
+    # environment:
+    #   CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN}     # token Cloudflare, à mettre dans un fichier .env
+    networks:
+      - proxy                                     # pour joindre les applications
+      - socket                                    # Communications vers socket-proxy
+
+  # Application de test : elle affiche la requête qu'elle reçoit.
+  whoami:
+    image: traefik/whoami
+    restart: unless-stopped
+    networks:
+      - proxy
+    labels:                                                                  # Lecture de la config par socket-proxy => puis accès par Traefik
+      - traefik.enable=true                                                  # Lecture par Traefik
+      - traefik.http.routers.whoami.rule=Host(`whoami.localhost`)            # traefik.http.routers.NOM_DASHBOARD.rule=Host(`SOUS-DOMAINE\HOSTNAME`)
+      - traefik.http.routers.whoami.entrypoints=web                          # WEB
+      - traefik.http.services.whoami.loadbalancer.server.port=80             # PORT ECOUTE
+      # - traefik.http.routers.whoami.middlewares=mon-filtre@file            # MIDDLEWARE (optionnel) : filtre appliqué entre le routeur et le service
+
+networks:
+  proxy:
+    name: proxy          # Réseau utilisé par Trafik pour transférer la requête => test.com => Traefik => network proxy => Service
+  socket:
+    internal: true       # réseau sans accès vers l'extérieur

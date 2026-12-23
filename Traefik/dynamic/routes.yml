@@ -1,0 +1,22 @@
+# Configuration DYNAMIQUE : rechargée automatiquement.
+# Sert aux cibles hors Docker (autre VM, NAS, Proxmox) et aux middlewares partagés.
+
+# http:
+#   routers:
+#     mon-appli:                               # nom libre
+#       rule: Host(`appli.example.com`)        # requêtes attrapées
+#       entryPoints: [web]                     # porte d'entrée
+#       middlewares: [mon-filtre]              # filtres (optionnel)
+#       service: mon-appli                     # vers quel service (ci-dessous)
+#
+#   services:
+#     mon-appli:
+#       loadBalancer:
+#         servers:
+#           - url: http://192.0.2.10:8000      # adresse réelle de l'application
+#
+#   middlewares:
+#     mon-filtre:
+#       ipAllowList:                           # n'autorise que ces adresses
+#         sourceRange:
+#           - 192.0.2.0/24

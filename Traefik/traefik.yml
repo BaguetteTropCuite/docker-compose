@@ -1,0 +1,48 @@
+# Configuration STATIQUE de Traefik
+# Après une modification : docker compose restart traefik
+
+log:
+  level: INFO            # DEBUG
+
+accessLog: {}            # journalise chaque requête reçue
+
+api:
+  dashboard: true        # active l'interface web
+  insecure: true         # la sert sur :8080 sans authentification (à retirer ensuite pour migrer vers SSO Authentik par exemple)
+
+# Les portes d'entrée de Traefik
+entryPoints:
+  web:                   # nom libre, repris dans les routeurs
+    address: ":80"
+    # Redirection HTTP -> HTTPS (une fois le HTTPS en place)
+    # http:
+    #   redirections:
+    #     entryPoint:
+    #       to: websecure
+    #       scheme: https
+  # websecure:
+  #   address: ":443"
+  #   http:
+  #     tls:
+  #       certResolver: letsencrypt      # nom défini plus bas
+
+# Où Traefik va chercher ses routes
+providers:
+  docker:
+    endpoint: tcp://socket-proxy:2375    # passe par le socket-proxy
+    exposedByDefault: false              # rien n'est publié sans traefik.enable=true
+    network: proxy                       # réseau utilisé pour joindre les conteneurs
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true                          # recharge à chaud
+
+# Certificats automatiques Let's Encrypt via un enregistrement DNS
+# certificatesResolvers:
+#   letsencrypt:
+#     acme:
+#       email: toi@example.com
+#       storage: /acme/acme.json
+#       # serveur de test : évite les limites de Let's Encrypt pendant tes essais
+#       caServer: https://acme-staging-v02.api.letsencrypt.org/directory
+#       dnsChallenge:
+#         provider: cloudflare
